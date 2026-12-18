@@ -5,6 +5,8 @@ import com.grabngo.dto.StudentDtos.*;
 import com.grabngo.entity.*;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -18,27 +20,68 @@ public class DtoMapper {
                 user.getId(),
                 user.getRegistrationNumber(),
                 user.getName(),
+                user.getName(),
                 user.getEmail(),
                 user.getRole(),
-                user.getPhone()
+                user.getPhone(),
+                user.getPhone(),
+                user.getCreatedAt()
+        );
+    }
+
+    public DishDto toDishDto(DailyMenuItem item) {
+        return new DishDto(
+                item.getDish().getId(),
+                item.getDish().getId(),
+                item.getId(),
+                item.getDishName(),
+                item.getDescription(),
+                item.getPrice(),
+                item.getImageUrl(),
+                item.getCategory(),
+                item.getAvailabilityStatus(),
+                item.getRemainingQuantity(),
+                item.isOrderable()
         );
     }
 
     public DishDto toDishDto(Dish dish) {
+        boolean orderable = dish.getAvailability() != DishAvailability.FINISHED
+                && dish.getAvailability() != DishAvailability.REMOVED;
         return new DishDto(
                 dish.getId(),
+                dish.getId(),
+                null,
                 dish.getName(),
                 dish.getDescription(),
                 dish.getPrice(),
                 dish.getImageUrl(),
                 dish.getCategory(),
                 dish.getAvailability(),
-                dish.getRemainingQuantity()
+                dish.getRemainingQuantity(),
+                orderable
         );
     }
 
-    public TimeSlotDto toTimeSlotDto(TimeSlot slot) {
+    public TimeSlotDto toTimeSlotDto(TimeSlot slot, LocalDate today, LocalTime now) {
         String label = slot.getStartTime().format(TIME_FMT) + "–" + slot.getEndTime().format(TIME_FMT);
+        boolean isCurrent = slot.getSlotDate().equals(today)
+                && !slot.getStartTime().isAfter(now)
+                && slot.getEndTime().isAfter(now);
+        boolean isExpired = slot.getSlotDate().isBefore(today)
+                || (slot.getSlotDate().equals(today) && !slot.getEndTime().isAfter(now));
+
+        String slotStatus;
+        if (isExpired) {
+            slotStatus = "EXPIRED";
+        } else if (slot.isFull()) {
+            slotStatus = "FULL";
+        } else if (isCurrent) {
+            slotStatus = "CURRENT";
+        } else {
+            slotStatus = "OPEN";
+        }
+
         return new TimeSlotDto(
                 slot.getId(),
                 slot.getSlotDate(),
@@ -50,13 +93,17 @@ public class DtoMapper {
                 slot.getReservedCount(),
                 slot.getOccupiedCount(),
                 slot.getRemainingCapacity(),
-                slot.isFull()
+                slot.isFull(),
+                slotStatus,
+                isCurrent
         );
     }
 
     public OrderDto toOrderDto(Order order) {
         TimeSlot slot = order.getTimeSlot();
-        String slotLabel = slot.getStartTime().format(TIME_FMT) + "–" + slot.getEndTime().format(TIME_FMT);
+        String slotLabel = order.getSlotLabel() != null
+                ? order.getSlotLabel()
+                : slot.getStartTime().format(TIME_FMT) + "–" + slot.getEndTime().format(TIME_FMT);
         List<OrderItemDto> items = order.getItems().stream()
                 .map(i -> new OrderItemDto(
                         i.getDish().getId(),
@@ -78,10 +125,16 @@ public class DtoMapper {
                 slot.getEndTime(),
                 order.getTotalAmount(),
                 order.getStatus(),
+                order.getAdminStatus(),
+                order.getStudentStatus(),
                 toDisplayStatus(order.getStatus()),
                 order.getPaymentStatus(),
                 order.getRazorpayOrderId(),
+                order.getTransactionReference(),
                 order.getReservationExpiresAt(),
+                order.getDeliveredAt(),
+                order.getCancelledAt(),
+                order.getCancellationReason(),
                 order.getCreatedAt(),
                 items
         );
@@ -100,10 +153,19 @@ public class DtoMapper {
     public SuggestionDto toSuggestionDto(Suggestion suggestion) {
         return new SuggestionDto(
                 suggestion.getId(),
+                suggestion.getStudent().getId(),
+                suggestion.getStudent().getRegistrationNumber(),
+                suggestion.getStudent().getName(),
                 suggestion.getCategory(),
+                suggestion.getCategory().getLabel(),
+                suggestion.getRelatedDish() != null ? suggestion.getRelatedDish().getId() : null,
+                suggestion.getRelatedDishName(),
+                suggestion.getMessage(),
                 suggestion.getMessage(),
                 suggestion.getStatus(),
-                suggestion.getCreatedAt()
+                suggestion.getAdminRemarks(),
+                suggestion.getCreatedAt(),
+                suggestion.getReviewedAt()
         );
     }
 }

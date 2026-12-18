@@ -19,13 +19,16 @@ public final class StudentDtos {
 
     public record DishDto(
             Long id,
+            Long dishId,
+            Long dailyMenuItemId,
             String name,
             String description,
             BigDecimal price,
             String imageUrl,
             DishCategory category,
             DishAvailability availability,
-            Integer remainingQuantity
+            Integer remainingQuantity,
+            boolean orderable
     ) {}
 
     public record TimeSlotDto(
@@ -39,11 +42,14 @@ public final class StudentDtos {
             Integer reservedCount,
             Integer occupiedCount,
             Integer remainingCapacity,
-            boolean full
+            boolean full,
+            String slotStatus,
+            boolean currentSlot
     ) {}
 
     public record OrderItemRequest(
             @NotNull Long dishId,
+            Long dailyMenuItemId,
             @NotNull @Min(1) Integer quantity
     ) {}
 
@@ -58,6 +64,7 @@ public final class StudentDtos {
 
     public record CartValidationItemDto(
             Long dishId,
+            Long dailyMenuItemId,
             String dishName,
             BigDecimal currentPrice,
             Integer quantity,
@@ -93,10 +100,16 @@ public final class StudentDtos {
             LocalTime slotEndTime,
             BigDecimal totalAmount,
             OrderStatus status,
+            AdminOrderStatus adminStatus,
+            StudentOrderStatus studentStatus,
             String displayStatus,
             PaymentStatus paymentStatus,
             String razorpayOrderId,
+            String transactionReference,
             LocalDateTime reservationExpiresAt,
+            LocalDateTime deliveredAt,
+            LocalDateTime cancelledAt,
+            String cancellationReason,
             LocalDateTime createdAt,
             List<OrderItemDto> items
     ) {}
@@ -107,9 +120,31 @@ public final class StudentDtos {
             List<SuggestionDto> recentSuggestions
     ) {}
 
+    public record OrderAgainItemDto(
+            Long dishId,
+            Long dailyMenuItemId,
+            String dishName,
+            BigDecimal currentPrice,
+            Integer quantity,
+            BigDecimal subtotal,
+            String imageUrl,
+            DishCategory category,
+            DishAvailability availability,
+            String reason
+    ) {}
+
+    public record OrderAgainResponse(
+            String sourceOrderNumber,
+            List<OrderAgainItemDto> orderableItems,
+            List<OrderAgainItemDto> unavailableItems,
+            BigDecimal recalculatedTotal,
+            String note
+    ) {}
+
     public record PollOptionDto(
             Long id,
             String dishName,
+            String description,
             String imageUrl,
             Integer voteCount
     ) {}
@@ -123,6 +158,7 @@ public final class StudentDtos {
             LocalDateTime closesAt,
             boolean hasVoted,
             Long votedOptionId,
+            Long winningOptionId,
             List<PollOptionDto> options
     ) {}
 
@@ -132,14 +168,24 @@ public final class StudentDtos {
 
     public record SuggestionRequest(
             @NotNull SuggestionCategory category,
+            Long relatedDishId,
             @NotBlank String message
     ) {}
 
     public record SuggestionDto(
             Long id,
+            Long studentId,
+            String studentRegistrationNumber,
+            String studentName,
             SuggestionCategory category,
+            String categoryLabel,
+            Long relatedDishId,
+            String relatedDishName,
             String message,
-            String status,
-            LocalDateTime createdAt
+            String description,
+            SuggestionStatus status,
+            String adminRemarks,
+            LocalDateTime createdAt,
+            LocalDateTime reviewedAt
     ) {}
 }

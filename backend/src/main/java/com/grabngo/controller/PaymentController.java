@@ -1,10 +1,11 @@
 package com.grabngo.controller;
 
 import com.grabngo.dto.PaymentDtos.*;
-import com.grabngo.entity.User;
+import com.grabngo.security.AuthPrincipal;
 import com.grabngo.service.RazorpayPaymentService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,31 +20,35 @@ public class PaymentController {
     }
 
     @PostMapping("/create-order")
+    @PreAuthorize("hasRole('STUDENT')")
     public CreatePaymentOrderResponse createOrder(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody CreatePaymentOrderRequest request) {
-        return paymentService.createPaymentOrder(student, request.orderId());
+        return paymentService.createPaymentOrder(principal.getUserId(), request.orderId());
     }
 
     @PostMapping("/verify")
+    @PreAuthorize("hasRole('STUDENT')")
     public PaymentStatusResponse verifyPayment(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody VerifyPaymentRequest request) {
-        return paymentService.verifyPayment(student, request);
+        return paymentService.verifyPayment(principal.getUserId(), request);
     }
 
     @PostMapping("/fail")
+    @PreAuthorize("hasRole('STUDENT')")
     public PaymentStatusResponse reportFailure(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody PaymentFailureRequest request) {
-        return paymentService.handlePaymentFailure(student, request);
+        return paymentService.handlePaymentFailure(principal.getUserId(), request);
     }
 
     @GetMapping("/{orderId}/status")
+    @PreAuthorize("hasRole('STUDENT')")
     public PaymentStatusResponse getStatus(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @PathVariable Long orderId) {
-        return paymentService.getPaymentStatus(student, orderId);
+        return paymentService.getPaymentStatus(principal.getUserId(), orderId);
     }
 
     @PostMapping("/webhook")

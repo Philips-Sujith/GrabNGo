@@ -9,7 +9,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/grabngo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata}
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:12345}
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -17,7 +17,11 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
+        jdbc:
+          time_zone: Asia/Kolkata
+  jackson:
+    time-zone: Asia/Kolkata
 
 app:
   jwt:
@@ -30,5 +34,12 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   canteen:
+    timezone: Asia/Kolkata
+    default-opening-time: "09:00"
+    default-closing-time: "18:00"
+    default-slot-duration-minutes: 15
+    default-max-slot-capacity: 50
     slot-reservation-minutes: ${SLOT_RESERVATION_MINUTES:10}
     seed-demo-data: ${SEED_DEMO_DATA:true}
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}

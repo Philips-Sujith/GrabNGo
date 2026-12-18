@@ -1,7 +1,6 @@
 package com.grabngo.entity;
 
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -22,7 +21,7 @@ public class Dish {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
-    @Column(name = "image_url", length = 500)
+    @Column(name = "image_url", length = 1000)
     private String imageUrl;
 
     @Enumerated(EnumType.STRING)
@@ -31,10 +30,19 @@ public class Dish {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private DishAvailability availability;
+    private DishAvailability availability = DishAvailability.AVAILABLE;
 
     @Column(name = "remaining_quantity")
     private Integer remainingQuantity;
+
+    @Column(name = "default_daily_quantity")
+    private Integer defaultDailyQuantity = 40;
+
+    @Column
+    private Boolean active = true;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
@@ -42,8 +50,18 @@ public class Dish {
     public Dish() {}
 
     @PrePersist
+    void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) createdAt = now;
+        updatedAt = now;
+        if (active == null) active = true;
+        if (defaultDailyQuantity == null) defaultDailyQuantity = 40;
+    }
+
     @PreUpdate
-    void onUpdate() { updatedAt = LocalDateTime.now(); }
+    void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     public static Builder builder() { return new Builder(); }
 
@@ -63,6 +81,12 @@ public class Dish {
     public void setAvailability(DishAvailability availability) { this.availability = availability; }
     public Integer getRemainingQuantity() { return remainingQuantity; }
     public void setRemainingQuantity(Integer remainingQuantity) { this.remainingQuantity = remainingQuantity; }
+    public int getDefaultDailyQuantity() { return defaultDailyQuantity != null ? defaultDailyQuantity : 40; }
+    public void setDefaultDailyQuantity(int defaultDailyQuantity) { this.defaultDailyQuantity = defaultDailyQuantity; }
+    public boolean isActive() { return active == null || active; }
+    public void setActive(boolean active) { this.active = active; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
@@ -75,6 +99,8 @@ public class Dish {
         public Builder category(DishCategory v) { d.category = v; return this; }
         public Builder availability(DishAvailability v) { d.availability = v; return this; }
         public Builder remainingQuantity(Integer v) { d.remainingQuantity = v; return this; }
+        public Builder defaultDailyQuantity(int v) { d.defaultDailyQuantity = v; return this; }
+        public Builder active(boolean v) { d.active = v; return this; }
         public Dish build() { return d; }
     }
 }

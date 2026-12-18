@@ -3,5 +3,6 @@ package com.grabngo.entity;
 public enum PaymentStatus {
     PENDING,
     PAID,
-    FAILED
+    FAILED,
+    REFUND_PENDING
 }

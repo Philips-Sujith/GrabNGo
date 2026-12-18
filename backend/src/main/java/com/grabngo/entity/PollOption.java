@@ -17,6 +17,9 @@ public class PollOption {
     @Column(name = "dish_name", nullable = false, length = 150)
     private String dishName;
 
+    @Column(length = 400)
+    private String description;
+
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
@@ -33,6 +36,8 @@ public class PollOption {
     public void setPoll(Poll poll) { this.poll = poll; }
     public String getDishName() { return dishName; }
     public void setDishName(String dishName) { this.dishName = dishName; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public Integer getVoteCount() { return voteCount; }
@@ -42,6 +47,7 @@ public class PollOption {
         private final PollOption o = new PollOption();
         public Builder poll(Poll v) { o.poll = v; return this; }
         public Builder dishName(String v) { o.dishName = v; return this; }
+        public Builder description(String v) { o.description = v; return this; }
         public Builder imageUrl(String v) { o.imageUrl = v; return this; }
         public Builder voteCount(Integer v) { o.voteCount = v; return this; }
         public PollOption build() { return o; }

@@ -21,17 +21,23 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const addItem = useCallback((dish) => {
-    if (dish.availability === 'FINISHED' || dish.availability === 'REMOVED') return;
+    const status = dish.availability || dish.availabilityStatus;
+    if (status === 'FINISHED' || status === 'REMOVED') return;
+    const dishId = dish.dishId || dish.id;
+    const dailyMenuItemId = dish.dailyMenuItemId || null;
+    const dishName = dish.name || dish.dishName;
+
     setItems((prev) => {
-      const existing = prev.find((i) => i.dishId === dish.id);
+      const existing = prev.find((i) => i.dishId === dishId);
       if (existing) {
         return prev.map((i) =>
-          i.dishId === dish.id
+          i.dishId === dishId
             ? {
                 ...i,
-                dishName: dish.name,
+                dailyMenuItemId: dailyMenuItemId ?? i.dailyMenuItemId,
+                dishName,
                 unitPrice: Number(dish.price),
-                availability: dish.availability,
+                availability: status,
                 quantity: i.quantity + 1,
                 subtotal: Number(dish.price) * (i.quantity + 1),
               }
@@ -41,12 +47,13 @@ export function CartProvider({ children }) {
       return [
         ...prev,
         {
-          dishId: dish.id,
-          dishName: dish.name,
+          dishId,
+          dailyMenuItemId,
+          dishName,
           unitPrice: Number(dish.price),
           imageUrl: dish.imageUrl,
           category: dish.category,
-          availability: dish.availability,
+          availability: status,
           quantity: 1,
           subtotal: Number(dish.price),
         },
@@ -81,6 +88,24 @@ export function CartProvider({ children }) {
     setValidForCheckout(true);
   }, []);
 
+  const loadFromOrderAgain = useCallback((orderAgainPayload) => {
+    const nextItems = (orderAgainPayload?.orderableItems || []).map((item) => ({
+      dishId: item.dishId,
+      dailyMenuItemId: item.dailyMenuItemId,
+      dishName: item.dishName,
+      unitPrice: Number(item.currentPrice),
+      imageUrl: item.imageUrl,
+      category: item.category,
+      availability: item.availability,
+      warning: item.reason,
+      quantity: item.quantity,
+      subtotal: Number(item.subtotal),
+    }));
+    setItems(nextItems);
+    setValidationWarnings([]);
+    setValidForCheckout(nextItems.length > 0);
+  }, []);
+
   const syncWithBackend = useCallback(async () => {
     if (items.length === 0) {
       setValidationWarnings([]);
@@ -88,13 +113,18 @@ export function CartProvider({ children }) {
       return { validForCheckout: false, items: [], errors: [] };
     }
     const res = await studentApi.validateCart(
-      items.map((i) => ({ dishId: i.dishId, quantity: i.quantity }))
+      items.map((i) => ({
+        dishId: i.dishId,
+        dailyMenuItemId: i.dailyMenuItemId || null,
+        quantity: i.quantity,
+      }))
     );
     setItems((prev) =>
       res.items.map((serverItem) => {
         const local = prev.find((p) => p.dishId === serverItem.dishId);
         return {
           dishId: serverItem.dishId,
+          dailyMenuItemId: serverItem.dailyMenuItemId ?? local?.dailyMenuItemId,
           dishName: serverItem.dishName,
           unitPrice: Number(serverItem.currentPrice),
           imageUrl: local?.imageUrl,
@@ -127,6 +157,7 @@ export function CartProvider({ children }) {
         updateQuantity,
         removeItem,
         clearCart,
+        loadFromOrderAgain,
         syncWithBackend,
       }}
     >

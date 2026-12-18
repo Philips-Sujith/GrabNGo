@@ -1,17 +1,19 @@
 package com.grabngo.security;
 
-import com.grabngo.entity.User;
+import com.grabngo.entity.Role;
+import com.grabngo.repository.AdminRepository;
 import com.grabngo.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -20,10 +22,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final AdminRepository adminRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            UserRepository userRepository,
+            AdminRepository adminRepository) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.adminRepository = adminRepository;
     }
 
     @Override
@@ -37,22 +44,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = header.substring(7);
-        if (!jwtService.isValid(token)) {
+        String token = header.substring(7).trim();
+        if (token.isEmpty() || !jwtService.isValid(token)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String email = jwtService.extractEmail(token);
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            User user = userRepository.findByEmail(email).orElse(null);
-            if (user != null) {
-                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
-                var auth = new UsernamePasswordAuthenticationToken(user, null, authorities);
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+        try {
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                AuthPrincipal principal = jwtService.parseAndValidate(token);
+                boolean activeAccount = principal.getRole() == Role.ADMIN
+                        ? adminRepository.findByAdminUniqueIdAndActiveTrue(principal.getSubject()).isPresent()
+                        : userRepository.findById(principal.getUserId()).filter(u -> u.isActive()).isPresent();
+
+                if (activeAccount) {
+                    var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + principal.getRole().name()));
+                    var auth = new UsernamePasswordAuthenticationToken(principal, null, authorities);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             }
+        } catch (Exception ex) {
+            SecurityContextHolder.clearContext();
         }
+
         filterChain.doFilter(request, response);
     }
 }

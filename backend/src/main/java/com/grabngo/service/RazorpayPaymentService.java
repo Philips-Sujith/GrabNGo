@@ -6,6 +6,7 @@ import com.grabngo.exception.ApiException;
 import com.grabngo.repository.OrderRepository;
 import com.grabngo.repository.TimeSlotRepository;
 import com.grabngo.repository.TransactionRepository;
+import com.grabngo.repository.UserRepository;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import com.razorpay.Utils;
@@ -35,15 +36,7 @@ public class RazorpayPaymentService {
     private final OrderRepository orderRepository;
     private final TimeSlotRepository timeSlotRepository;
     private final TransactionRepository transactionRepository;
-
-    public RazorpayPaymentService(
-            OrderRepository orderRepository,
-            TimeSlotRepository timeSlotRepository,
-            TransactionRepository transactionRepository) {
-        this.orderRepository = orderRepository;
-        this.timeSlotRepository = timeSlotRepository;
-        this.transactionRepository = transactionRepository;
-    }
+    private final UserRepository userRepository;
 
     @Value("${app.razorpay.key-id}")
     private String keyId;
@@ -54,8 +47,21 @@ public class RazorpayPaymentService {
     @Value("${app.razorpay.webhook-secret}")
     private String webhookSecret;
 
+    public RazorpayPaymentService(
+            OrderRepository orderRepository,
+            TimeSlotRepository timeSlotRepository,
+            TransactionRepository transactionRepository,
+            UserRepository userRepository) {
+        this.orderRepository = orderRepository;
+        this.timeSlotRepository = timeSlotRepository;
+        this.transactionRepository = transactionRepository;
+        this.userRepository = userRepository;
+    }
+
     @Transactional
-    public CreatePaymentOrderResponse createPaymentOrder(User student, Long orderId) {
+    public CreatePaymentOrderResponse createPaymentOrder(Long studentId, Long orderId) {
+        User student = userRepository.findById(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Student not found"));
         Order order = orderRepository.findByIdAndStudentId(orderId, student.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
 
@@ -109,8 +115,10 @@ public class RazorpayPaymentService {
                     .razorpayOrderId(razorpayOrderId)
                     .order(order)
                     .studentRegistrationNumber(student.getRegistrationNumber())
+                    .studentName(student.getName())
                     .amount(order.getTotalAmount())
                     .status(TransactionStatus.INITIATED)
+                    .paymentMethod("RAZORPAY")
                     .build());
         }
 
@@ -131,11 +139,10 @@ public class RazorpayPaymentService {
     }
 
     @Transactional
-    public PaymentStatusResponse verifyPayment(User student, VerifyPaymentRequest request) {
-        Order order = orderRepository.findByIdAndStudentId(request.orderId(), student.getId())
+    public PaymentStatusResponse verifyPayment(Long studentId, VerifyPaymentRequest request) {
+        Order order = orderRepository.findByIdAndStudentId(request.orderId(), studentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
 
-        // Idempotent handling for duplicate verification callbacks
         if (order.getStatus() == OrderStatus.CONFIRMED && order.getPaymentStatus() == PaymentStatus.PAID) {
             Transaction existingTxn = transactionRepository
                     .findFirstByOrderIdOrderByCreatedAtDesc(order.getId())
@@ -171,7 +178,9 @@ public class RazorpayPaymentService {
     }
 
     @Transactional
-    public PaymentStatusResponse handlePaymentFailure(User student, PaymentFailureRequest request) {
+    public PaymentStatusResponse handlePaymentFailure(Long studentId, PaymentFailureRequest request) {
+        User student = userRepository.findById(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Student not found"));
         Order order = orderRepository.findByIdAndStudentId(request.orderId(), student.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
 
@@ -189,10 +198,13 @@ public class RazorpayPaymentService {
                         .razorpayOrderId(order.getRazorpayOrderId() != null ? order.getRazorpayOrderId() : "N/A")
                         .order(order)
                         .studentRegistrationNumber(student.getRegistrationNumber())
+                        .studentName(student.getName())
                         .amount(order.getTotalAmount())
+                        .paymentMethod("RAZORPAY")
                         .build());
 
         txn.setStatus(TransactionStatus.FAILED);
+        txn.setFailureReason(request.reason());
         transactionRepository.save(txn);
 
         return new PaymentStatusResponse(
@@ -241,8 +253,8 @@ public class RazorpayPaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PaymentStatusResponse getPaymentStatus(User student, Long orderId) {
-        Order order = orderRepository.findByIdAndStudentId(orderId, student.getId())
+    public PaymentStatusResponse getPaymentStatus(Long studentId, Long orderId) {
+        Order order = orderRepository.findByIdAndStudentId(orderId, studentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
 
         Transaction txn = transactionRepository.findFirstByOrderIdOrderByCreatedAtDesc(order.getId())
@@ -292,23 +304,29 @@ public class RazorpayPaymentService {
             timeSlotRepository.save(slot);
         }
 
-        order.setStatus(OrderStatus.CONFIRMED);
-        order.setPaymentStatus(PaymentStatus.PAID);
-        order.setReservationExpiresAt(null);
-        orderRepository.save(order);
-
         Transaction txn = transactionRepository.findByRazorpayOrderId(rzpOrderId)
                 .orElseGet(() -> Transaction.builder()
                         .internalTransactionId("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
                         .razorpayOrderId(rzpOrderId)
                         .order(order)
                         .studentRegistrationNumber(order.getStudent().getRegistrationNumber())
+                        .studentName(order.getStudent().getName())
                         .amount(order.getTotalAmount())
+                        .paymentMethod("RAZORPAY")
                         .build());
 
         txn.setRazorpayPaymentId(rzpPaymentId);
         txn.setStatus(TransactionStatus.SUCCESS);
         Transaction savedTxn = transactionRepository.save(txn);
+
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setAdminStatus(AdminOrderStatus.CONFIRMED);
+        order.setStudentStatus(StudentOrderStatus.CONFIRMED);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setSlotCapacityCounted(true);
+        order.setTransactionReference(savedTxn.getInternalTransactionId());
+        order.setReservationExpiresAt(null);
+        orderRepository.save(order);
 
         return new PaymentStatusResponse(
                 order.getId(),
@@ -328,7 +346,10 @@ public class RazorpayPaymentService {
             timeSlotRepository.save(slot);
         }
         order.setStatus(newStatus);
+        order.setAdminStatus(AdminOrderStatus.CANCELLED);
+        order.setStudentStatus(StudentOrderStatus.CANCELLED);
         order.setPaymentStatus(newPaymentStatus);
+        order.setCancelledAt(LocalDateTime.now());
         order.setReservationExpiresAt(null);
         orderRepository.save(order);
     }

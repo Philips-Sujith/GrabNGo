@@ -1,12 +1,18 @@
 package com.grabngo.controller;
 
+import com.grabngo.dto.AuthDtos.StudentProfileUpdateRequest;
+import com.grabngo.dto.AuthDtos.UserProfileDto;
 import com.grabngo.dto.StudentDtos.*;
 import com.grabngo.entity.DishCategory;
-import com.grabngo.entity.User;
+import com.grabngo.security.AuthPrincipal;
+import com.grabngo.service.AuthService;
+import com.grabngo.service.MenuService;
+import com.grabngo.service.SlotService;
 import com.grabngo.service.StudentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,17 +21,28 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/student")
+@PreAuthorize("hasRole('STUDENT')")
 public class StudentController {
 
     private final StudentService studentService;
+    private final MenuService menuService;
+    private final SlotService slotService;
+    private final AuthService authService;
 
-    public StudentController(StudentService studentService) {
+    public StudentController(
+            StudentService studentService,
+            MenuService menuService,
+            SlotService slotService,
+            AuthService authService) {
         this.studentService = studentService;
+        this.menuService = menuService;
+        this.slotService = slotService;
+        this.authService = authService;
     }
 
     @GetMapping("/dashboard")
-    public DashboardDto getDashboard(@AuthenticationPrincipal User student) {
-        return studentService.getDashboard(student);
+    public DashboardDto getDashboard(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getDashboard(principal.getUserId());
     }
 
     @GetMapping("/menu")
@@ -33,12 +50,12 @@ public class StudentController {
             @RequestParam(required = false) DishCategory category,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String sort) {
-        return studentService.getMenu(category, search, sort);
+        return menuService.getStudentMenu(category, search, sort);
     }
 
     @GetMapping("/menu/{id}")
     public DishDto getDish(@PathVariable Long id) {
-        return studentService.getDish(id);
+        return menuService.getStudentDish(id);
     }
 
     @PostMapping("/cart/validate")
@@ -49,47 +66,81 @@ public class StudentController {
     @GetMapping("/slots")
     public List<TimeSlotDto> getSlots(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return studentService.getAvailableSlots(date);
+        return slotService.getStudentSlots(date);
     }
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderDto createOrder(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody CreateOrderRequest request) {
-        return studentService.createOrder(student, request);
+        return studentService.createOrder(principal.getUserId(), request);
+    }
+
+    @GetMapping("/orders")
+    public List<OrderDto> getOrders(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getOrderHistory(principal.getUserId());
+    }
+
+    @GetMapping("/orders/history")
+    public List<OrderDto> getOrderHistory(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getOrderHistory(principal.getUserId());
     }
 
     @GetMapping("/orders/{id}")
     public OrderDto getOrder(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @PathVariable Long id) {
-        return studentService.getOrder(student, id);
+        return studentService.getOrder(principal.getUserId(), id);
+    }
+
+    @PostMapping("/orders/{id}/order-again")
+    public OrderAgainResponse prepareOrderAgain(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable Long id) {
+        return studentService.prepareOrderAgain(principal.getUserId(), id);
+    }
+
+    @GetMapping("/profile")
+    public UserProfileDto getProfile(@AuthenticationPrincipal AuthPrincipal principal) {
+        return authService.getStudentProfile(principal.getUserId());
+    }
+
+    @PutMapping("/profile")
+    public UserProfileDto updateProfile(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @Valid @RequestBody StudentProfileUpdateRequest request) {
+        return authService.updateStudentProfile(principal.getUserId(), request);
     }
 
     @GetMapping("/polls/active")
-    public List<PollDto> getActivePolls(@AuthenticationPrincipal User student) {
-        return studentService.getActivePolls(student);
+    public List<PollDto> getActivePolls(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getActivePolls(principal.getUserId());
     }
 
     @PostMapping("/polls/{id}/vote")
     public PollDto voteInPoll(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @PathVariable Long id,
             @Valid @RequestBody VoteRequest request) {
-        return studentService.voteInPoll(student, id, request.optionId());
+        return studentService.voteInPoll(principal.getUserId(), id, request.optionId());
     }
 
     @PostMapping("/suggestions")
     @ResponseStatus(HttpStatus.CREATED)
     public SuggestionDto createSuggestion(
-            @AuthenticationPrincipal User student,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody SuggestionRequest request) {
-        return studentService.createSuggestion(student, request);
+        return studentService.createSuggestion(principal.getUserId(), request);
+    }
+
+    @GetMapping("/suggestions")
+    public List<SuggestionDto> getSuggestions(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getMySuggestions(principal.getUserId());
     }
 
     @GetMapping("/suggestions/my")
-    public List<SuggestionDto> getMySuggestions(@AuthenticationPrincipal User student) {
-        return studentService.getMySuggestions(student);
+    public List<SuggestionDto> getMySuggestions(@AuthenticationPrincipal AuthPrincipal principal) {
+        return studentService.getMySuggestions(principal.getUserId());
     }
 }

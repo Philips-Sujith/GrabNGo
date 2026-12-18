@@ -1,7 +1,6 @@
 package com.grabngo.entity;
 
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -29,12 +28,21 @@ public class Transaction {
     @Column(name = "student_registration_number", nullable = false, length = 50)
     private String studentRegistrationNumber;
 
+    @Column(name = "student_name", length = 120)
+    private String studentName;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TransactionStatus status;
+
+    @Column(name = "payment_method", length = 40)
+    private String paymentMethod = "RAZORPAY";
+
+    @Column(name = "failure_reason", length = 300)
+    private String failureReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -44,6 +52,7 @@ public class Transaction {
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
+        if (paymentMethod == null) paymentMethod = "RAZORPAY";
     }
 
     public static Builder builder() { return new Builder(); }
@@ -60,10 +69,16 @@ public class Transaction {
     public void setOrder(Order order) { this.order = order; }
     public String getStudentRegistrationNumber() { return studentRegistrationNumber; }
     public void setStudentRegistrationNumber(String studentRegistrationNumber) { this.studentRegistrationNumber = studentRegistrationNumber; }
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String studentName) { this.studentName = studentName; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public TransactionStatus getStatus() { return status; }
     public void setStatus(TransactionStatus status) { this.status = status; }
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public String getFailureReason() { return failureReason; }
+    public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
@@ -74,8 +89,11 @@ public class Transaction {
         public Builder razorpayPaymentId(String v) { t.razorpayPaymentId = v; return this; }
         public Builder order(Order v) { t.order = v; return this; }
         public Builder studentRegistrationNumber(String v) { t.studentRegistrationNumber = v; return this; }
+        public Builder studentName(String v) { t.studentName = v; return this; }
         public Builder amount(BigDecimal v) { t.amount = v; return this; }
         public Builder status(TransactionStatus v) { t.status = v; return this; }
+        public Builder paymentMethod(String v) { t.paymentMethod = v; return this; }
+        public Builder failureReason(String v) { t.failureReason = v; return this; }
         public Transaction build() { return t; }
     }
 }
