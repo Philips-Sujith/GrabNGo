@@ -22,6 +22,8 @@ spring:
     open-in-view: false
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   canteen:
     seed-demo-data: ${SEED_DEMO_DATA:false}
     seed-realistic-demo: ${SEED_REALISTIC_DEMO:false}

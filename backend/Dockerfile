@@ -13,13 +13,15 @@ RUN mvn -B clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-# Create non-root user for runtime security
-RUN useradd --system --create-home appuser
-USER appuser
+COPY --from=build /app/target/grabngo-backend-*.jar /app/app.jar
+COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod 755 /app/docker-entrypoint.sh
 
-COPY --from=build /app/target/grabngo-backend-*.jar app.jar
+# Create non-root user for runtime security
+RUN useradd --system --create-home appuser && chown -R appuser:appuser /app
+USER appuser
 
 EXPOSE 8080
 
 # Render injects PORT dynamically; server.port=${PORT:8080} binds automatically
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
