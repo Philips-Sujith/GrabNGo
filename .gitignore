@@ -1,0 +1,30 @@
+# Backend
+target/
+backend/target/
+backend/.mvn/
+*.jar
+*.war
+*.class
+*.log
+
+# Frontend
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+
+# Environment & Local Secrets
+.env
+.env.*
+backend/src/main/resources/application-local.properties
+
+# IDE / OS
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+.DS_Store
+Thumbs.db
