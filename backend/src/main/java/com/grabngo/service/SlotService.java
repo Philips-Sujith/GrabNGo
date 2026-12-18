@@ -150,6 +150,24 @@ public class SlotService {
         timeSlotRepository.decrementEnrolledCount(slotId);
     }
 
+    @Transactional
+    public void reservePendingSlotCapacityAtomically(Long slotId) {
+        int updated = timeSlotRepository.incrementReservedCountIfAvailable(slotId);
+        if (updated == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Selected time slot is already full");
+        }
+    }
+
+    @Transactional
+    public void promoteReservedSlotToEnrolled(Long slotId) {
+        timeSlotRepository.promoteReservedToEnrolled(slotId);
+    }
+
+    @Transactional
+    public void releasePendingSlotCapacity(Long slotId) {
+        timeSlotRepository.decrementReservedCount(slotId);
+    }
+
     public TimeSlotResponse toResponse(TimeSlot slot, LocalDate today, LocalTime now) {
         boolean isCurrent = slot.getSlotDate().equals(today)
                 && !slot.getStartTime().isAfter(now)
