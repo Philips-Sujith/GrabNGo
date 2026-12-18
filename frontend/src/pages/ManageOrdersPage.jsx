@@ -202,7 +202,7 @@ export default function ManageOrdersPage() {
               type="text"
               value={verifyQuery}
               onChange={(e) => setVerifyQuery(e.target.value)}
-              placeholder="Search by Order ID (e.g. GNG-20261218-0001) or Student Registration No (e.g. 22BCE1001)..."
+              placeholder="Search by Order Token ID (e.g. 18120001) or Student Registration No (e.g. 22BCE1001)..."
               className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-500 focus:outline-none"
             />
           </div>
@@ -241,7 +241,7 @@ export default function ManageOrdersPage() {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-slate-900">{order.dailyOrderId}</span>
+                      <span className="font-mono text-sm font-bold text-slate-900">{order.orderTokenId}</span>
                       <OrderStatusBadge status={order.adminStatus} />
                       <PaymentStatusBadge status={order.paymentStatus} />
                     </div>
@@ -390,7 +390,7 @@ export default function ManageOrdersPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Order ID</th>
+                  <th className="px-5 py-3">Order Token</th>
                   <th className="px-5 py-3">Student</th>
                   <th className="px-5 py-3">Ordered Items</th>
                   <th className="px-5 py-3">Slot Time</th>
@@ -404,7 +404,7 @@ export default function ManageOrdersPage() {
                 {ordersPage.content.map((order) => (
                   <tr key={order.id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-900">
-                      {order.dailyOrderId}
+                      {order.orderTokenId}
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-slate-900">{order.studentName}</div>
@@ -502,7 +502,7 @@ export default function ManageOrdersPage() {
       <Modal
         open={Boolean(inspectOrder)}
         onClose={() => setInspectOrder(null)}
-        title={`Order ${inspectOrder?.dailyOrderId || ''}`}
+        title={`Order Token ${inspectOrder?.orderTokenId || ''}`}
         subtitle={`Placed at ${formatDateTime(inspectOrder?.createdAt)}`}
         maxWidth="max-w-xl"
       >
@@ -636,7 +636,7 @@ export default function ManageOrdersPage() {
                 className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs"
               >
                 <div>
-                  <div className="font-mono font-bold text-slate-900">{o.dailyOrderId}</div>
+                  <div className="font-mono font-bold text-slate-900">{o.orderTokenId}</div>
                   <div className="text-slate-600">
                     {o.studentName} ({o.studentRegistrationNumber})
                   </div>
@@ -743,7 +743,7 @@ export default function ManageOrdersPage() {
         onClose={() => setDeliverTarget(null)}
         onConfirm={() => handleMarkDelivered(deliverTarget)}
         title="Confirm Counter Delivery"
-        message={`Confirm handover for order ${deliverTarget?.dailyOrderId} (${deliverTarget?.studentName}, ${deliverTarget?.studentRegistrationNumber})? This updates Admin status to DELIVERED and Student status to RECEIVED.`}
+        message={`Confirm handover for order token ${deliverTarget?.orderTokenId} (${deliverTarget?.studentName}, ${deliverTarget?.studentRegistrationNumber})? This updates Admin status to DELIVERED and Student status to RECEIVED.`}
         confirmLabel="Confirm Delivered"
         confirmTone="primary"
         loading={actionLoading}
@@ -758,7 +758,7 @@ export default function ManageOrdersPage() {
         }}
         onConfirm={handleCancelOrder}
         title="Cancel Order"
-        message={`Cancel order ${cancelTarget?.dailyOrderId}? This preserves payment history (refund handled separately) and releases slot capacity if the slot has not expired.`}
+        message={`Cancel order token ${cancelTarget?.orderTokenId}? This preserves payment history (refund handled separately) and releases slot capacity if the slot has not expired.`}
         confirmLabel="Confirm Cancellation"
         loading={actionLoading}
       >

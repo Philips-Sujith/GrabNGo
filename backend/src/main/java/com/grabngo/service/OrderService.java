@@ -29,7 +29,8 @@ import java.util.UUID;
 public class OrderService {
 
     private static final DateTimeFormatter SLOT_TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
-    private static final DateTimeFormatter ORDER_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TOKEN_DATE_FMT = DateTimeFormatter.ofPattern("ddMM");
+    private static final long MAX_DAILY_TOKENS = 9999L;
 
     private final CanteenOrderRepository orderRepository;
     private final PaymentTransactionRepository transactionRepository;
@@ -236,7 +237,7 @@ public class OrderService {
         slotService.reserveSlotCapacityAtomically(slot.getId());
 
         CanteenOrder order = new CanteenOrder();
-        order.setDailyOrderId(generateUniqueDailyOrderId(slot.getSlotDate()));
+        order.setOrderTokenId(generateUniqueDailyOrderId(today));
         order.setStudent(student);
         order.setTimeSlot(slot);
         order.setOrderDate(slot.getSlotDate());
@@ -297,12 +298,18 @@ public class OrderService {
 
     @Transactional
     public String generateUniqueDailyOrderId(LocalDate orderDate) {
+        sequenceRepository.initSequenceRowIfAbsent(orderDate);
         DailyOrderSequence seq = sequenceRepository.findBySeqDateForUpdate(orderDate)
-                .orElseGet(() -> sequenceRepository.save(new DailyOrderSequence(orderDate, 0)));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Could not initialize daily order sequence for " + orderDate));
         long next = seq.getLastNumber() + 1;
+        if (next > MAX_DAILY_TOKENS) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Daily order token limit (9999) exceeded for " + orderDate);
+        }
         seq.setLastNumber(next);
         sequenceRepository.save(seq);
-        return String.format("GNG-%s-%04d", orderDate.format(ORDER_DATE_FMT), next);
+        return String.format("%s%04d", orderDate.format(TOKEN_DATE_FMT), next);
     }
 
     @Transactional(readOnly = true)
@@ -314,12 +321,15 @@ public class OrderService {
                 .toList();
     }
 
-    private CanteenOrder resolveOrder(String idOrDailyId) {
-        if (idOrDailyId != null && idOrDailyId.matches("\\d+")) {
-            return orderRepository.findById(Long.parseLong(idOrDailyId))
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+    private CanteenOrder resolveOrder(String idOrToken) {
+        if (idOrToken == null || idOrToken.isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         }
-        return orderRepository.findByDailyOrderIdIgnoreCase(idOrDailyId)
+        String trimmed = idOrToken.trim();
+        return orderRepository.findByDailyOrderIdIgnoreCase(trimmed)
+                .or(() -> trimmed.matches("\\d+")
+                        ? orderRepository.findById(Long.parseLong(trimmed))
+                        : java.util.Optional.empty())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 

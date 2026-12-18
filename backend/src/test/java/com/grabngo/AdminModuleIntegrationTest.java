@@ -248,7 +248,20 @@ class AdminModuleIntegrationTest {
                         ))))
                 .andExpect(status().isCreated())
                 .andReturn();
-        Long orderId = objectMapper.readTree(ordRes.getResponse().getContentAsString()).get("id").asLong();
+        JsonNode ord1Json = objectMapper.readTree(ordRes.getResponse().getContentAsString());
+        Long orderId = ord1Json.get("id").asLong();
+        String orderTokenId = ord1Json.get("orderTokenId").asText();
+        assertThat(orderTokenId).matches("^\\d{8}$");
+
+        // Accessible by both internal database ID and 8-digit customer-facing orderTokenId
+        mockMvc.perform(get("/api/admin/orders/" + orderId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderTokenId").value(orderTokenId));
+        mockMvc.perform(get("/api/admin/orders/" + orderTokenId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(orderId));
 
         // Mark delivered -> adminStatus=DELIVERED, studentStatus=RECEIVED
         mockMvc.perform(patch("/api/admin/orders/" + orderId + "/deliver")
@@ -299,7 +312,7 @@ class AdminModuleIntegrationTest {
         pastSlot = timeSlotRepository.save(pastSlot);
 
         CanteenOrder expiredOrder = new CanteenOrder();
-        expiredOrder.setDailyOrderId("GNG-EXPIRED-0001");
+        expiredOrder.setOrderTokenId("17120001");
         expiredOrder.setStudent(testStudent);
         expiredOrder.setTimeSlot(pastSlot);
         expiredOrder.setOrderDate(pastSlot.getSlotDate());

@@ -107,6 +107,14 @@ public class CanteenOrder {
         this.dailyOrderId = dailyOrderId;
     }
 
+    public String getOrderTokenId() {
+        return dailyOrderId;
+    }
+
+    public void setOrderTokenId(String orderTokenId) {
+        this.dailyOrderId = orderTokenId;
+    }
+
     public Student getStudent() {
         return student;
     }

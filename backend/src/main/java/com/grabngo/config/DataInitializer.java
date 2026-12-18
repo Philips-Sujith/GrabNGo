@@ -273,7 +273,7 @@ public class DataInitializer implements CommandLineRunner {
         CanteenOrder saved = orderRepository.save(order);
 
         PaymentTransaction tx = new PaymentTransaction();
-        tx.setTransactionReference("TXN-" + saved.getDailyOrderId().replace("GNG-", ""));
+        tx.setTransactionReference("TXN-" + saved.getOrderTokenId());
         tx.setRazorpayOrderId("order_Rzp" + saved.getId());
         tx.setRazorpayPaymentId(razorpayPayId);
         tx.setOrder(saved);

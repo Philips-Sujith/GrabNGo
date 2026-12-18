@@ -25,7 +25,7 @@ public final class OrderDtos {
 
     public record OrderResponse(
             Long id,
-            String dailyOrderId,
+            String orderTokenId,
             Long studentId,
             String studentName,
             String studentRegistrationNumber,

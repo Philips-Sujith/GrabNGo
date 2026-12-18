@@ -10,8 +10,8 @@ This document defines the shared schema, status transitions, and REST contracts 
 - `dishes` (permanent dish catalogue; never wiped on daily reset)
 - `daily_menus` + `daily_menu_items` (per-day availability and remaining servings)
 - `time_slots` (per-day 15-min slots with optimistic `@Version` + atomic SQL capacity update)
-- `daily_order_sequences` (pessimistic lock sequence for unique `GNG-yyyyMMdd-0001` daily IDs)
-- `orders` + `order_items` (snapshots `unit_price_at_order` so historical analytics never change)
+- `daily_order_sequences` (pessimistic lock sequence for unique 8-digit `DDMMXXXX` daily order tokens)
+- `orders` + `order_items` (internal primary key `id`, unique customer-facing token `daily_order_id`, and `unit_price_at_order` snapshots so historical analytics never change)
 - `payment_transactions` (real persisted payment records with `razorpay_payment_id` and `transaction_reference`)
 - `polls`, `poll_options`, `votes` (`uk_vote_poll_student` guarantees one vote per student per poll)
 
@@ -22,7 +22,11 @@ This document defines the shared schema, status transitions, and REST contracts 
    - Only `FINISHED` or `REMOVED` prevents students from ordering (`orderable = false`).
 2. **Slot Capacity**:
    - Use `TimeSlotRepository.incrementEnrolledCountIfAvailable(slotId)` inside a `@Transactional` boundary to atomically enforce `enrolled_count < max_capacity` (50).
-3. **Order Status Sync**:
+3. **Order Token Format (`orderTokenId: "DDMMXXXX"`)**:
+   - Customer-facing order tokens always contain **8 digits** in `DDMMXXXX` format, where `DD` is the 2-digit day and `MM` is the 2-digit month in `Asia/Kolkata` at order creation time, and `XXXX` is a zero-padded sequential daily counter starting at `0001` (max `9999` orders/day).
+   - Examples: `18120001` (1st order on 18 Dec), `18120002` (2nd order on 18 Dec), `01010001` (1st order on 1 Jan).
+   - `orderTokenId` is strictly the customer-facing pickup token — distinct from the internal database primary key `id` and Razorpay `razorpayPaymentId`.
+4. **Order Status Sync**:
    - Admin `DELIVERED` -> sets Student `student_status = RECEIVED` and records `delivered_at`.
    - Scheduled backend job (`CanteenScheduledJobs`) marks expired uncollected `CONFIRMED` orders as `NOT_DELIVERED` for both admin and student portals.
    - Admin `CANCELLED` -> sets `student_status = CANCELLED`, releases slot capacity if not expired, and sets order `payment_status = REFUND_PENDING` without falsely altering `PaymentTransaction` status to `REFUNDED`.

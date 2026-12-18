@@ -14,7 +14,7 @@ public final class TransactionDtos {
             String razorpayOrderId,
             String razorpayPaymentId,
             Long orderId,
-            String dailyOrderId,
+            String orderTokenId,
             String studentRegistrationNumber,
             String studentName,
             BigDecimal amount,

@@ -50,7 +50,7 @@ export default function TransactionHistoryPage() {
     const header = [
       'Transaction ID',
       'Razorpay Payment ID',
-      'Order ID',
+      'Order Token ID',
       'Student Reg No',
       'Student Name',
       'Amount',
@@ -60,7 +60,7 @@ export default function TransactionHistoryPage() {
     const rows = data.content.map((t) => [
       t.transactionReference,
       t.razorpayPaymentId || '',
-      t.dailyOrderId,
+      t.orderTokenId,
       t.studentRegistrationNumber,
       t.studentName,
       t.amount,
@@ -198,7 +198,7 @@ export default function TransactionHistoryPage() {
                 <tr>
                   <th className="px-5 py-3">Transaction ID</th>
                   <th className="px-5 py-3">Razorpay Payment ID</th>
-                  <th className="px-5 py-3">Order ID</th>
+                  <th className="px-5 py-3">Order Token</th>
                   <th className="px-5 py-3">Student</th>
                   <th className="px-5 py-3 text-right">Amount</th>
                   <th className="px-5 py-3">Date &amp; Time</th>
@@ -215,7 +215,7 @@ export default function TransactionHistoryPage() {
                       {tx.razorpayPaymentId || '—'}
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-800">
-                      {tx.dailyOrderId}
+                      {tx.orderTokenId}
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-slate-900">{tx.studentName}</div>
