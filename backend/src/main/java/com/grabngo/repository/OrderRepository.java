@@ -35,6 +35,21 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     List<Order> findByTimeSlotIdOrderByCreatedAtDesc(Long timeSlotId);
 
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.timeSlot.id = :slotId " +
+           "AND o.status IN ('CONFIRMED', 'DELIVERED', 'NOT_DELIVERED')")
+    long countActiveEnrolledBySlotId(@Param("slotId") Long slotId);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.timeSlot.id = :slotId " +
+           "AND o.status = 'PENDING_PAYMENT' " +
+           "AND (o.reservationExpiresAt IS NULL OR o.reservationExpiresAt > :now)")
+    long countActiveReservedBySlotId(@Param("slotId") Long slotId, @Param("now") LocalDateTime now);
+
+    @Query("SELECT o FROM Order o WHERE o.timeSlot.id = :slotId " +
+           "AND (o.status IN ('CONFIRMED', 'DELIVERED', 'NOT_DELIVERED') " +
+           "OR (o.status = 'PENDING_PAYMENT' AND (o.reservationExpiresAt IS NULL OR o.reservationExpiresAt > :now))) " +
+           "ORDER BY o.createdAt DESC")
+    List<Order> findActiveOrdersBySlotId(@Param("slotId") Long slotId, @Param("now") LocalDateTime now);
+
     List<Order> findByOrderDate(LocalDate orderDate);
 
     long countByOrderDateAndPaymentStatus(LocalDate orderDate, PaymentStatus paymentStatus);
@@ -49,23 +64,30 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     @Query("SELECT o FROM Order o WHERE o.timeSlot.slotDate = :today " +
            "AND o.timeSlot.startTime <= :nowTime AND o.timeSlot.endTime > :nowTime " +
+           "AND (o.status IN ('CONFIRMED', 'DELIVERED', 'NOT_DELIVERED') " +
+           "OR (o.status = 'PENDING_PAYMENT' AND (o.reservationExpiresAt IS NULL OR o.reservationExpiresAt > :now))) " +
            "ORDER BY o.createdAt DESC")
     Page<Order> findCurrentSlotOrders(@Param("today") LocalDate today,
                                       @Param("nowTime") LocalTime nowTime,
+                                      @Param("now") LocalDateTime now,
                                       Pageable pageable);
 
-    @Query("SELECT o FROM Order o WHERE (o.timeSlot.slotDate < :today) " +
-           "OR (o.timeSlot.slotDate = :today AND o.timeSlot.endTime <= :nowTime) " +
+    @Query("SELECT o FROM Order o WHERE ((o.timeSlot.slotDate < :today) " +
+           "OR (o.timeSlot.slotDate = :today AND o.timeSlot.endTime <= :nowTime)) " +
+           "AND o.status IN ('CONFIRMED', 'DELIVERED', 'NOT_DELIVERED') " +
            "ORDER BY o.timeSlot.slotDate DESC, o.timeSlot.startTime DESC, o.createdAt DESC")
     Page<Order> findPreviousSlotOrders(@Param("today") LocalDate today,
                                        @Param("nowTime") LocalTime nowTime,
                                        Pageable pageable);
 
-    @Query("SELECT o FROM Order o WHERE (o.timeSlot.slotDate > :today) " +
-           "OR (o.timeSlot.slotDate = :today AND o.timeSlot.startTime > :nowTime) " +
+    @Query("SELECT o FROM Order o WHERE ((o.timeSlot.slotDate > :today) " +
+           "OR (o.timeSlot.slotDate = :today AND o.timeSlot.startTime > :nowTime)) " +
+           "AND (o.status IN ('CONFIRMED', 'DELIVERED', 'NOT_DELIVERED') " +
+           "OR (o.status = 'PENDING_PAYMENT' AND (o.reservationExpiresAt IS NULL OR o.reservationExpiresAt > :now))) " +
            "ORDER BY o.timeSlot.slotDate ASC, o.timeSlot.startTime ASC, o.createdAt DESC")
     Page<Order> findUpcomingSlotOrders(@Param("today") LocalDate today,
                                        @Param("nowTime") LocalTime nowTime,
+                                       @Param("now") LocalDateTime now,
                                        Pageable pageable);
 
     @Query("SELECT o FROM Order o WHERE " +

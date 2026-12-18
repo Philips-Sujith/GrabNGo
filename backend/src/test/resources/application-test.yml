@@ -11,6 +11,7 @@ spring:
 app:
   canteen:
     seed-demo-data: true
+    seed-realistic-demo: false
   razorpay:
     key-id: rzp_test_placeholder
     key-secret: test_secret_12345

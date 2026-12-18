@@ -50,7 +50,8 @@ public class OrderService {
     public PagedResponse<AdminOrderResponse> getCurrentSlotOrders(Pageable pageable) {
         LocalDate today = LocalDate.now(canteenClock);
         LocalTime now = LocalTime.now(canteenClock);
-        return toPagedResponse(orderRepository.findCurrentSlotOrders(today, now, pageable));
+        LocalDateTime nowDt = LocalDateTime.now(canteenClock);
+        return toPagedResponse(orderRepository.findCurrentSlotOrders(today, now, nowDt, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +65,8 @@ public class OrderService {
     public PagedResponse<AdminOrderResponse> getUpcomingSlotOrders(Pageable pageable) {
         LocalDate today = LocalDate.now(canteenClock);
         LocalTime now = LocalTime.now(canteenClock);
-        return toPagedResponse(orderRepository.findUpcomingSlotOrders(today, now, pageable));
+        LocalDateTime nowDt = LocalDateTime.now(canteenClock);
+        return toPagedResponse(orderRepository.findUpcomingSlotOrders(today, now, nowDt, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +98,8 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<AdminOrderResponse> getOrdersBySlot(Long slotId) {
-        return orderRepository.findByTimeSlotIdOrderByCreatedAtDesc(slotId).stream()
+        LocalDateTime now = LocalDateTime.now(canteenClock);
+        return orderRepository.findActiveOrdersBySlotId(slotId, now).stream()
                 .map(this::toAdminResponse)
                 .toList();
     }
@@ -250,7 +253,9 @@ public class OrderService {
                         i.getId(),
                         i.getDish().getId(),
                         i.getDishName(),
+                        i.getDish().getCategory().name(),
                         i.getQuantity(),
+                        i.getUnitPrice(),
                         i.getUnitPrice(),
                         i.getSubtotal()
                 ))

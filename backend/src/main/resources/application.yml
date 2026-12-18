@@ -41,5 +41,6 @@ app:
     default-max-slot-capacity: 50
     slot-reservation-minutes: ${SLOT_RESERVATION_MINUTES:10}
     seed-demo-data: ${SEED_DEMO_DATA:true}
+    seed-realistic-demo: ${SEED_REALISTIC_DEMO:true}
   scheduling:
     enabled: ${SCHEDULING_ENABLED:true}

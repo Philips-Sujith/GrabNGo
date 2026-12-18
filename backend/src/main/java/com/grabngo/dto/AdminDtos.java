@@ -70,7 +70,16 @@ public final class AdminDtos {
     ) {}
 
     // Orders
-    public record AdminOrderItemResponse(Long id, Long dishId, String dishName, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {}
+    public record AdminOrderItemResponse(
+            Long id,
+            Long dishId,
+            String dishName,
+            String category,
+            int quantity,
+            BigDecimal unitPrice,
+            BigDecimal unitPriceAtOrder,
+            BigDecimal lineTotal
+    ) {}
     public record AdminOrderResponse(
             Long id,
             String dailyOrderId,
@@ -115,6 +124,7 @@ public final class AdminDtos {
             String label,
             int enrolledCount,
             int reservedCount,
+            int occupiedCount,
             int maxCapacity,
             int remainingCapacity,
             String slotStatus,

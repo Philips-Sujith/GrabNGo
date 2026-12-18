@@ -30,11 +30,13 @@ public class DashboardService {
         LocalDate targetDate = requestedDate != null ? requestedDate : LocalDate.now(canteenClock);
         List<Order> dayOrders = orderRepository.findByOrderDate(targetDate);
 
-        long totalOrdersToday = dayOrders.size();
-        long completedOrders = dayOrders.stream().filter(o -> o.getAdminStatus() == AdminOrderStatus.DELIVERED).count();
-        long notDeliveredOrders = dayOrders.stream().filter(o -> o.getAdminStatus() == AdminOrderStatus.NOT_DELIVERED).count();
-        long confirmedPendingOrders = dayOrders.stream().filter(o -> o.getAdminStatus() == AdminOrderStatus.CONFIRMED).count();
-        long cancelledOrders = dayOrders.stream().filter(o -> o.getAdminStatus() == AdminOrderStatus.CANCELLED).count();
+        long totalOrdersToday = dayOrders.stream()
+                .filter(o -> o.getStatus() != OrderStatus.PENDING_PAYMENT)
+                .count();
+        long completedOrders = dayOrders.stream().filter(o -> o.getStatus() == OrderStatus.DELIVERED).count();
+        long notDeliveredOrders = dayOrders.stream().filter(o -> o.getStatus() == OrderStatus.NOT_DELIVERED).count();
+        long confirmedPendingOrders = dayOrders.stream().filter(o -> o.getStatus() == OrderStatus.CONFIRMED).count();
+        long cancelledOrders = dayOrders.stream().filter(o -> o.getStatus() == OrderStatus.CANCELLED).count();
 
         List<Order> paidOrders = dayOrders.stream()
                 .filter(o -> o.getPaymentStatus() == PaymentStatus.PAID && o.getAdminStatus() != AdminOrderStatus.CANCELLED)

@@ -27,6 +27,7 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final MenuService menuService;
     private final SlotService slotService;
+    private final DemoDataSeeder demoDataSeeder;
     private final Clock canteenClock;
 
     @Value("${app.canteen.seed-demo-data:true}")
@@ -41,6 +42,7 @@ public class DataInitializer implements CommandLineRunner {
             PasswordEncoder passwordEncoder,
             MenuService menuService,
             SlotService slotService,
+            DemoDataSeeder demoDataSeeder,
             Clock canteenClock) {
         this.adminRepository = adminRepository;
         this.userRepository = userRepository;
@@ -50,6 +52,7 @@ public class DataInitializer implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.menuService = menuService;
         this.slotService = slotService;
+        this.demoDataSeeder = demoDataSeeder;
         this.canteenClock = canteenClock;
     }
 
@@ -70,6 +73,7 @@ public class DataInitializer implements CommandLineRunner {
         menuService.ensureDailyMenuForDate(today);
         slotService.ensureSlotsForDate(today);
         seedPolls();
+        demoDataSeeder.seedIfEnabled();
     }
 
     private void backfillLegacyRecords() {

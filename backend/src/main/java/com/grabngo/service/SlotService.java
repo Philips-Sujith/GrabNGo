@@ -6,6 +6,7 @@ import com.grabngo.entity.CanteenSettings;
 import com.grabngo.entity.TimeSlot;
 import com.grabngo.exception.ApiException;
 import com.grabngo.repository.CanteenSettingsRepository;
+import com.grabngo.repository.OrderRepository;
 import com.grabngo.repository.TimeSlotRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -25,6 +27,7 @@ public class SlotService {
 
     private final TimeSlotRepository timeSlotRepository;
     private final CanteenSettingsRepository settingsRepository;
+    private final OrderRepository orderRepository;
     private final DtoMapper mapper;
     private final Clock canteenClock;
 
@@ -46,10 +49,12 @@ public class SlotService {
     public SlotService(
             TimeSlotRepository timeSlotRepository,
             CanteenSettingsRepository settingsRepository,
+            OrderRepository orderRepository,
             DtoMapper mapper,
             Clock canteenClock) {
         this.timeSlotRepository = timeSlotRepository;
         this.settingsRepository = settingsRepository;
+        this.orderRepository = orderRepository;
         this.mapper = mapper;
         this.canteenClock = canteenClock;
     }
@@ -131,10 +136,34 @@ public class SlotService {
         return timeSlotRepository.findBySlotDateOrderByStartTimeAsc(date);
     }
 
+    /**
+     * Reconciles a slot's persisted enrolledCount and reservedCount directly from the orders table
+     * so displayed occupancy always matches the underlying order records.
+     */
+    @Transactional
+    public TimeSlot reconcileSlotCounts(TimeSlot slot) {
+        LocalDateTime now = LocalDateTime.now(canteenClock);
+        int enrolled = (int) orderRepository.countActiveEnrolledBySlotId(slot.getId());
+        int reserved = (int) orderRepository.countActiveReservedBySlotId(slot.getId(), now);
+        if (!Integer.valueOf(enrolled).equals(slot.getEnrolledCount())
+                || !Integer.valueOf(reserved).equals(slot.getReservedCount())) {
+            slot.setEnrolledCount(enrolled);
+            slot.setReservedCount(reserved);
+            return timeSlotRepository.save(slot);
+        }
+        return slot;
+    }
+
+    @Transactional
+    public List<TimeSlot> reconcileAllSlotsForDate(LocalDate date) {
+        List<TimeSlot> slots = ensureSlotsForDate(date);
+        return slots.stream().map(this::reconcileSlotCounts).toList();
+    }
+
     @Transactional
     public List<TimeSlotDto> getStudentSlots(LocalDate requestedDate) {
         LocalDate date = requestedDate != null ? requestedDate : LocalDate.now(canteenClock);
-        List<TimeSlot> slots = ensureSlotsForDate(date);
+        List<TimeSlot> slots = reconcileAllSlotsForDate(date);
         LocalDate today = LocalDate.now(canteenClock);
         LocalTime now = LocalTime.now(canteenClock);
         return slots.stream()
@@ -146,7 +175,7 @@ public class SlotService {
     @Transactional
     public List<TimeSlotResponse> getAdminSlotsForDate(LocalDate requestedDate) {
         LocalDate date = requestedDate != null ? requestedDate : LocalDate.now(canteenClock);
-        List<TimeSlot> slots = ensureSlotsForDate(date);
+        List<TimeSlot> slots = reconcileAllSlotsForDate(date);
         LocalDate today = LocalDate.now(canteenClock);
         LocalTime now = LocalTime.now(canteenClock);
         return slots.stream().map(slot -> toAdminResponse(slot, today, now)).toList();
@@ -184,6 +213,7 @@ public class SlotService {
                 label,
                 slot.getEnrolledCount(),
                 slot.getReservedCount(),
+                slot.getOccupiedCount(),
                 slot.getMaxCapacity(),
                 slot.getRemainingCapacity(),
                 status,
