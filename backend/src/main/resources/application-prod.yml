@@ -1,0 +1,33 @@
+# Production profile for Render + TiDB Cloud Starter
+# Activate via: SPRING_PROFILES_ACTIVE=prod
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    # Must be provided via DB_URL env var, e.g.:
+    # jdbc:mysql://<tidb-host>:4000/<db>?sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3&serverTimezone=Asia/Kolkata
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 20000
+      max-lifetime: 1800000
+  jpa:
+    # Use DDL_AUTO=update for initial empty TiDB schema creation, then switch to DDL_AUTO=validate
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    open-in-view: false
+
+app:
+  canteen:
+    seed-demo-data: ${SEED_DEMO_DATA:false}
+    seed-realistic-demo: ${SEED_REALISTIC_DEMO:false}
+    seed-default-admins: ${SEED_DEFAULT_ADMINS:false}
+    bootstrap-admin:
+      id: ${BOOTSTRAP_ADMIN_ID:}
+      name: ${BOOTSTRAP_ADMIN_NAME:Head Canteen Admin}
+      mobile: ${BOOTSTRAP_ADMIN_MOBILE:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}

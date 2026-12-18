@@ -33,6 +33,21 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.canteen.seed-demo-data:true}")
     private boolean seedDemoData;
 
+    @Value("${app.canteen.seed-default-admins:true}")
+    private boolean seedDefaultAdmins;
+
+    @Value("${app.canteen.bootstrap-admin.id:}")
+    private String bootstrapAdminId;
+
+    @Value("${app.canteen.bootstrap-admin.name:Head Canteen Admin}")
+    private String bootstrapAdminName;
+
+    @Value("${app.canteen.bootstrap-admin.mobile:}")
+    private String bootstrapAdminMobile;
+
+    @Value("${app.canteen.bootstrap-admin.password:}")
+    private String bootstrapAdminPassword;
+
     public DataInitializer(
             AdminRepository adminRepository,
             UserRepository userRepository,
@@ -112,6 +127,24 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedAdmins() {
+        if (bootstrapAdminId != null && !bootstrapAdminId.isBlank()
+                && bootstrapAdminPassword != null && !bootstrapAdminPassword.isBlank()
+                && !adminRepository.existsByAdminUniqueId(bootstrapAdminId.trim())) {
+            Admin bootstrapAdmin = new Admin();
+            bootstrapAdmin.setAdminUniqueId(bootstrapAdminId.trim());
+            bootstrapAdmin.setName(bootstrapAdminName != null && !bootstrapAdminName.isBlank()
+                    ? bootstrapAdminName.trim() : "Head Canteen Admin");
+            bootstrapAdmin.setMobileNumber(bootstrapAdminMobile != null && !bootstrapAdminMobile.isBlank()
+                    ? bootstrapAdminMobile.trim() : null);
+            bootstrapAdmin.setPasswordHash(passwordEncoder.encode(bootstrapAdminPassword));
+            bootstrapAdmin.setActive(true);
+            adminRepository.save(bootstrapAdmin);
+        }
+
+        if (!seedDefaultAdmins) {
+            return;
+        }
+
         if (!adminRepository.existsByAdminUniqueId("ADM-001")) {
             Admin a1 = new Admin();
             a1.setAdminUniqueId("ADM-001");
