@@ -1,6 +1,6 @@
-# GrabNGo — Canteen Pre-Order & Queue Management System (Module A)
+# GrabNGo — Canteen Pre-Order & Queue Management System (Student Module)
 
-This repository contains the shared Spring Boot + MySQL + React (Vite) foundation and **Module A: Student Account, Order History, Order Again & Suggestions**.
+This repository contains the shared Spring Boot + MySQL + React (Vite) foundation and **Student Module: Student Account, Order History, Order Again & Suggestions**.
 
 ## Tech Stack
 - **Frontend:** React.js (Vite), Tailwind CSS, Lucide React, React Router
