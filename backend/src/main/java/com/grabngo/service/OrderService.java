@@ -208,6 +208,27 @@ public class OrderService {
     }
 
     /**
+     * Releases expired unpaid pending-payment slot reservations and marks those orders CANCELLED / FAILED.
+     */
+    @Transactional
+    public int releaseExpiredPendingReservations() {
+        LocalDateTime now = LocalDateTime.now(canteenClock);
+        List<CanteenOrder> expired = orderRepository.findExpiredPendingReservations(now);
+        for (CanteenOrder order : expired) {
+            order.setAdminStatus(AdminOrderStatus.CANCELLED);
+            order.setStudentStatus(StudentOrderStatus.CANCELLED);
+            order.setPaymentStatus(PaymentStatus.FAILED);
+            order.setCancelledAt(now);
+            order.setCancellationReason("Payment reservation expired");
+            if (order.getTimeSlot() != null) {
+                slotService.releasePendingSlotCapacity(order.getTimeSlot().getId());
+            }
+            orderRepository.save(order);
+        }
+        return expired.size();
+    }
+
+    /**
      * Shared atomic order creation entry point for the Student & Payment modules.
      */
     @Transactional

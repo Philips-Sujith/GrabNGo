@@ -31,15 +31,25 @@ public class TimeSlot {
     @Column(name = "enrolled_count", nullable = false)
     private int enrolledCount = 0;
 
+    @Column(name = "reserved_count", nullable = false)
+    private int reservedCount = 0;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
     @Version
     private Long version;
 
+    public int getOccupiedCount() {
+        return enrolledCount + reservedCount;
+    }
+
     public int getRemainingCapacity() {
-        return Math.max(0, maxCapacity - enrolledCount);
+        return Math.max(0, maxCapacity - getOccupiedCount());
     }
 
     public boolean isFull() {
-        return enrolledCount >= maxCapacity;
+        return getOccupiedCount() >= maxCapacity;
     }
 
     public Long getId() {
@@ -88,6 +98,22 @@ public class TimeSlot {
 
     public void setEnrolledCount(int enrolledCount) {
         this.enrolledCount = Math.max(0, enrolledCount);
+    }
+
+    public int getReservedCount() {
+        return reservedCount;
+    }
+
+    public void setReservedCount(int reservedCount) {
+        this.reservedCount = Math.max(0, reservedCount);
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public Long getVersion() {

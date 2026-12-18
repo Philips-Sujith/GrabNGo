@@ -43,6 +43,10 @@ public class CanteenScheduledJobs {
         if (marked > 0) {
             log.info("Marked {} expired uncollected orders as NOT_DELIVERED", marked);
         }
+        int released = orderService.releaseExpiredPendingReservations();
+        if (released > 0) {
+            log.info("Released {} expired pending-payment slot reservations", released);
+        }
         int closedPolls = pollService.autoCloseExpiredPolls();
         if (closedPolls > 0) {
             log.info("Auto-closed {} expired polls", closedPolls);

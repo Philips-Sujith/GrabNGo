@@ -54,6 +54,12 @@ public class CanteenOrder {
     @Column(name = "slot_capacity_counted", nullable = false)
     private boolean slotCapacityCounted = false;
 
+    @Column(name = "razorpay_order_id", length = 100)
+    private String razorpayOrderId;
+
+    @Column(name = "reservation_expires_at")
+    private LocalDateTime reservationExpiresAt;
+
     @Column(name = "delivered_at")
     private LocalDateTime deliveredAt;
 
@@ -221,5 +227,21 @@ public class CanteenOrder {
 
     public void setItems(List<OrderItem> items) {
         this.items = items;
+    }
+
+    public String getRazorpayOrderId() {
+        return razorpayOrderId;
+    }
+
+    public void setRazorpayOrderId(String razorpayOrderId) {
+        this.razorpayOrderId = razorpayOrderId;
+    }
+
+    public LocalDateTime getReservationExpiresAt() {
+        return reservationExpiresAt;
+    }
+
+    public void setReservationExpiresAt(LocalDateTime reservationExpiresAt) {
+        this.reservationExpiresAt = reservationExpiresAt;
     }
 }
