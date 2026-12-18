@@ -1,0 +1,12 @@
+target/
+.git/
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.iml
+*.log
+*.jar
+*.war
+*.class
