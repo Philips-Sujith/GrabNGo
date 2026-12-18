@@ -1,0 +1,22 @@
+# Node / Frontend
+node_modules/
+dist/
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+
+# Java / Spring Boot / Maven
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store

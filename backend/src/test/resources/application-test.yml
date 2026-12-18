@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:grabngo_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  canteen:
+    seed-demo-data: true
+  razorpay:
+    key-id: rzp_test_placeholder
+    key-secret: test_secret_12345
+    webhook-secret: test_webhook_secret

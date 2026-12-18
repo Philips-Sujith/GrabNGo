@@ -1,0 +1,34 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: grabngo-backend
+  config:
+    import: optional:file:.env[.properties],optional:file:backend/.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/grabngo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:12345}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:grabngo-dev-jwt-secret-key-change-in-production-2026-minimum-32-chars}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:rzp_test_placeholder}
+    key-secret: ${RAZORPAY_KEY_SECRET:rzp_test_secret_placeholder}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:rzp_webhook_secret_placeholder}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  canteen:
+    slot-reservation-minutes: ${SLOT_RESERVATION_MINUTES:10}
+    seed-demo-data: ${SEED_DEMO_DATA:true}
